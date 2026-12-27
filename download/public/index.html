@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>屏幕翻译 · 下载</title>
+  <style>
+    :root { color-scheme: light dark; --accent: #2563eb; --muted: #64748b; --card: #ffffff; --bg: #f1f5f9; --border: #e2e8f0; }
+    @media (prefers-color-scheme: dark) { :root { --card: #111827; --bg: #0b1120; --border: #1f2937; --muted: #94a3b8; } }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif; background: var(--bg); line-height: 1.65; }
+    main { max-width: 720px; margin: 0 auto; padding: 48px 20px 64px; }
+    header { display: flex; gap: 16px; align-items: center; margin-bottom: 28px; }
+    .logo { width: 64px; height: 64px; border-radius: 16px; background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: #fff; display: grid; place-items: center; font-size: 34px; font-weight: 700; flex: none; }
+    h1 { margin: 0; font-size: 28px; }
+    header p { margin: 2px 0 0; color: var(--muted); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 24px; margin-bottom: 18px; }
+    .download { display: inline-flex; align-items: center; gap: 10px; background: var(--accent); color: #fff; text-decoration: none; font-size: 18px; font-weight: 600; padding: 14px 26px; border-radius: 10px; }
+    .download:hover { background: #1d4ed8; }
+    .meta { color: var(--muted); font-size: 14px; margin-top: 12px; }
+    h2 { font-size: 18px; margin: 0 0 12px; }
+    ol, ul { margin: 0; padding-left: 22px; }
+    li { margin: 6px 0; }
+    kbd { font-family: inherit; font-size: 13px; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; background: var(--bg); }
+    code { font-size: 13px; background: var(--bg); padding: 2px 6px; border-radius: 4px; word-break: break-all; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="logo">译</div>
+    <div>
+      <h1>屏幕翻译</h1>
+      <p>识别屏幕上的文字，直接把译文盖在原文位置上。离线免费，可选接入大模型。</p>
+    </div>
+  </header>
+
+  <section class="card">
+    <a class="download" href="ScreenTranslator-win-x64.zip" download>下载 Windows 版</a>
+    <div class="meta">版本 0.1.0 · 约 7.3MB · Windows 10 1903 及以上 / Windows 11（64 位）· 无需安装</div>
+  </section>
+
+  <section class="card">
+    <h2>开始使用</h2>
+    <ol>
+      <li>解压后双击 <code>ScreenTranslator.exe</code>，程序会常驻在右下角托盘。</li>
+      <li>右键托盘图标 → 设置 → 「离线模型」，下载「英语 → 简体中文」（约 108MB，只需一次，国内会自动走镜像）。</li>
+      <li>按 <kbd>Alt</kbd>+<kbd>Q</kbd> 框选要翻译的区域，译文会直接覆盖在原文上。</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2>快捷键</h2>
+    <ul>
+      <li><kbd>Alt</kbd>+<kbd>Q</kbd> 框选翻译：按住 <kbd>Ctrl</kbd> 临时看原文，右键复制译文，单击或 <kbd>Esc</kbd> 关闭。</li>
+      <li><kbd>Alt</kbd>+<kbd>W</kbd> 翻译鼠标所在的整个屏幕。</li>
+      <li><kbd>Alt</kbd>+<kbd>E</kbd> 自动翻译：框一个区域后持续监视，内容变化就自动重新翻译（游戏对话、字幕、聊天窗口）；再按一次关闭。</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>常见问题</h2>
+    <ul>
+      <li><strong>提示未安装文字识别组件</strong>：在 Windows 设置 → 时间和语言 → 语言和区域 中添加对应语言，或在设置页点「复制 PowerShell 安装命令」，以管理员身份运行。</li>
+      <li><strong>想要更好的翻译质量</strong>：在设置 → 「大模型 API」填写 DeepSeek、通义千问等的 API Key。</li>
+      <li><strong>Windows 提示“已保护你的电脑”</strong>：程序未做数字签名，点「更多信息」→「仍要运行」。</li>
+      <li><strong>出问题了</strong>：把 <code>%APPDATA%\ScreenTranslator\app.log</code> 发给开发者。</li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>

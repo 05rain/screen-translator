@@ -10,4 +10,5 @@ dotnet publish src/ScreenTranslator/ScreenTranslator.csproj -c Release -o "$OUT"
 rm -f "$OUT"/*.lib "$OUT"/*.pdb
 cp README.md "$OUT/说明.md"
 (cd dist && zip -qr9 ScreenTranslator-win-x64.zip ScreenTranslator)
+cp dist/ScreenTranslator-win-x64.zip download/public/
 ls -lh dist/ScreenTranslator-win-x64.zip
