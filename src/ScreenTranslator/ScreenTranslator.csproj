@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- .NET Framework 4.8 ships with Windows 10 (1903+) and 11, so users need no runtime install. -->
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <PlatformTarget>x64</PlatformTarget>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <AssemblyName>ScreenTranslator</AssemblyName>
+    <RootNamespace>ScreenTranslator</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    
+    <Product>屏幕翻译</Product>
+    <AssemblyTitle>屏幕翻译 Screen Translator</AssemblyTitle>
+    <Version>0.1.0</Version>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <DebugType>none</DebugType>
+    <SatelliteResourceLanguages>zh-Hans</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Windows.SDK.Contracts" Version="10.0.19041.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ScreenTranslator.Core\ScreenTranslator.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\app.ico" LogicalName="ScreenTranslator.Assets.app.ico" />
+    <EmbeddedResource Include="Assets\app-active.ico" LogicalName="ScreenTranslator.Assets.app-active.ico" />
+    <None Remove="Assets\app-256.png" />
+  </ItemGroup>
+
+  <!-- onnxruntime's NuGet package drops import libraries and the Azure provider (~22 MB) that the app never loads. -->
+  <Target Name="RemoveUnusedNativeFiles" AfterTargets="Build;Publish">
+    <ItemGroup>
+      <UnusedNative Include="$(OutDir)*.lib;$(OutDir)*.pdb;$(PublishDir)*.lib;$(PublishDir)*.pdb" />
+    </ItemGroup>
+    <Delete Files="@(UnusedNative)" />
+  </Target>
+
+  <ItemGroup>
+    <Reference Include="System.Security" />
+    <Reference Include="System.Net.Http" />
+  </ItemGroup>
+
+</Project>

@@ -11,6 +11,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{CDC3D237
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ScreenTranslator.Core.Tests", "tests\ScreenTranslator.Core.Tests\ScreenTranslator.Core.Tests.csproj", "{F425139D-6102-4CB4-944C-29369DB10976}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ScreenTranslator", "src\ScreenTranslator\ScreenTranslator.csproj", "{4E37A470-135B-4BC9-81C6-F7662CFA4298}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -28,9 +30,14 @@ Global
 		{F425139D-6102-4CB4-944C-29369DB10976}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{F425139D-6102-4CB4-944C-29369DB10976}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{F425139D-6102-4CB4-944C-29369DB10976}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4E37A470-135B-4BC9-81C6-F7662CFA4298}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4E37A470-135B-4BC9-81C6-F7662CFA4298}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4E37A470-135B-4BC9-81C6-F7662CFA4298}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4E37A470-135B-4BC9-81C6-F7662CFA4298}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{DCE695C2-AD69-4E13-9086-4876CC716DB1} = {65D38908-F18F-4E15-B77B-4230BA5D0D65}
 		{F425139D-6102-4CB4-944C-29369DB10976} = {CDC3D237-DE4D-489C-A88E-6393C6C61F27}
+		{4E37A470-135B-4BC9-81C6-F7662CFA4298} = {65D38908-F18F-4E15-B77B-4230BA5D0D65}
 	EndGlobalSection
 EndGlobal
