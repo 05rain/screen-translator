@@ -14,6 +14,35 @@ namespace ScreenTranslator.Capture
                 g.CopyFromScreen(bounds.Location, Point.Empty, bounds.Size, CopyPixelOperation.SourceCopy);
             return bmp;
         }
+
+        /// <summary>
+        /// Cheap fingerprint of every third row and column, used by auto mode to skip OCR while the screen is
+        /// unchanged. Reads row by row so an unchanged frame never allocates a full copy of its pixels.
+        /// </summary>
+        public static ulong Fingerprint(Bitmap bmp, ref byte[] rowBuffer)
+        {
+            var data = bmp.LockBits(new Rectangle(0, 0, bmp.Width, bmp.Height), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+            try
+            {
+                if (rowBuffer == null || rowBuffer.Length < data.Stride) rowBuffer = new byte[data.Stride];
+                var hash = 14695981039346656037UL;
+                for (var y = 1; y < bmp.Height; y += 3)
+                {
+                    Marshal.Copy(data.Scan0 + y * data.Stride, rowBuffer, 0, data.Stride);
+                    for (var i = 4; i + 2 < bmp.Width * 4; i += 12)
+                    {
+                        hash = (hash ^ rowBuffer[i]) * 1099511628211UL;
+                        hash = (hash ^ rowBuffer[i + 1]) * 1099511628211UL;
+                        hash = (hash ^ rowBuffer[i + 2]) * 1099511628211UL;
+                    }
+                }
+                return hash;
+            }
+            finally
+            {
+                bmp.UnlockBits(data);
+            }
+        }
     }
 
     /// <summary>A copy of a bitmap's BGRA pixels for fast reads off the UI thread.</summary>
@@ -47,24 +76,6 @@ namespace ScreenTranslator.Capture
             y = Math.Max(0, Math.Min(Height - 1, y));
             var i = y * Stride + x * 4;
             return Color.FromArgb(Pixels[i + 2], Pixels[i + 1], Pixels[i]);
-        }
-
-        /// <summary>Cheap fingerprint used by auto mode to skip OCR while the screen is unchanged.</summary>
-        public ulong Fingerprint()
-        {
-            var hash = 14695981039346656037UL;
-            for (var y = 1; y < Height; y += 3)
-            {
-                var row = y * Stride;
-                for (var x = 1; x < Width; x += 3)
-                {
-                    var i = row + x * 4;
-                    hash = (hash ^ Pixels[i]) * 1099511628211UL;
-                    hash = (hash ^ Pixels[i + 1]) * 1099511628211UL;
-                    hash = (hash ^ Pixels[i + 2]) * 1099511628211UL;
-                }
-            }
-            return hash;
         }
     }
 }

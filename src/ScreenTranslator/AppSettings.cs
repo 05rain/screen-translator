@@ -29,7 +29,7 @@ namespace ScreenTranslator
         public string LlmApiKey { get; set; } = string.Empty;
         public DownloadSource DownloadSource { get; set; } = DownloadSource.Auto;
         public int AutoIntervalMs { get; set; } = 1000;
-        public int OverlayOpacity { get; set; } = 94;
+        public int OverlayOpacity { get; set; } = 100;
         public Hotkey RegionHotkey { get; set; } = DefaultRegionHotkey;
         public Hotkey ScreenHotkey { get; set; } = DefaultScreenHotkey;
         public Hotkey AutoHotkey { get; set; } = DefaultAutoHotkey;

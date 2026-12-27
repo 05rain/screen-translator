@@ -134,7 +134,11 @@ namespace ScreenTranslator.Core.Translation
             foreach (var m in toDispose) m.Dispose();
             GC.Collect();
             GC.WaitForPendingFinalizers();
+            ModelsUnloaded?.Invoke(this, EventArgs.Empty);
         }
+
+        /// <summary>Raised on a background thread after idle models were released.</summary>
+        public event EventHandler ModelsUnloaded;
 
         public void UnloadAll()
         {

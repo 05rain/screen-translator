@@ -24,6 +24,7 @@ namespace ScreenTranslator
         private readonly string _stopHint;
         private bool _busy;
         private ulong _lastFingerprint;
+        private byte[] _rowBuffer;
         private string _lastSignature;
         private int _errorCount;
 
@@ -71,11 +72,11 @@ namespace ScreenTranslator
 
                 using (frame)
                 {
-                    var pixels = new PixelBuffer(frame);
-                    var fingerprint = pixels.Fingerprint();
+                    var fingerprint = ScreenCapture.Fingerprint(frame, ref _rowBuffer);
                     if (fingerprint == _lastFingerprint) return;
                     _lastFingerprint = fingerprint;
 
+                    var pixels = new PixelBuffer(frame);
                     var blocks = await _pipeline.RecognizeAsync(frame);
                     if (_cts.IsCancellationRequested) return;
                     var signature = string.Join("\n", blocks.Select(b => $"{b.Text}@{(int)b.Bounds.X / 4},{(int)b.Bounds.Y / 4}"));

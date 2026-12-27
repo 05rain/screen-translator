@@ -161,6 +161,7 @@ namespace ScreenTranslator
             overlay.SetContent(new OverlayContent { ShowFrame = true, Status = "正在识别文字…", StatusKind = StatusKind.Busy });
             overlay.Show();
             overlay.Activate();
+            NativeMethods.SetForegroundWindow(overlay.Handle);
 
             try
             {
@@ -180,7 +181,14 @@ namespace ScreenTranslator
                     overlay.SetStatus($"正在翻译 {blocks.Count} 段文字…", StatusKind.Busy);
                     await _pipeline.TranslateAsync(blocks, cts.Token);
                     if (cts.IsCancellationRequested || overlay.IsDisposed) return;
-                    overlay.SetContent(new OverlayContent { Blocks = blocks, Source = pixels });
+                    var nothingToTranslate = blocks.All(b => string.IsNullOrWhiteSpace(b.Translation));
+                    overlay.SetContent(new OverlayContent
+                    {
+                        Blocks = blocks,
+                        Source = pixels,
+                        Status = nothingToTranslate ? $"没有需要翻译的{_pipeline.Source.DisplayName}文字" : null,
+                        StatusKind = nothingToTranslate ? StatusKind.Info : StatusKind.None,
+                    });
                 }
             }
             catch (OperationCanceledException)

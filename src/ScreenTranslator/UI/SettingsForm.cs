@@ -35,11 +35,11 @@ namespace ScreenTranslator.UI
         private readonly FlowLayoutPanel _status = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, Dock = DockStyle.Fill };
 
         private readonly ComboBox _downloadSource = NewCombo();
-        private readonly ListView _models = new ListView { View = View.Details, FullRowSelect = true, HideSelection = false, Dock = DockStyle.Fill, MultiSelect = true };
+        private readonly ListView _models = new ListView { View = View.Details, FullRowSelect = true, HideSelection = false, Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top, MultiSelect = true, Height = 230 };
         private readonly Button _download = new Button { Text = "下载选中", AutoSize = true };
         private readonly Button _delete = new Button { Text = "删除选中", AutoSize = true };
         private readonly Button _cancelDownload = new Button { Text = "取消下载", AutoSize = true, Enabled = false };
-        private readonly ProgressBar _progress = new ProgressBar { Dock = DockStyle.Fill, Height = 18 };
+        private readonly ProgressBar _progress = new ProgressBar { Anchor = AnchorStyles.Left | AnchorStyles.Right, Height = 18 };
         private readonly Label _progressText = new Label { AutoSize = true, ForeColor = SystemColors.GrayText };
 
         private readonly ComboBox _preset = NewCombo();
@@ -180,7 +180,6 @@ namespace ScreenTranslator.UI
             _models.Columns.Add("翻译方向", 200);
             _models.Columns.Add("大小", 80);
             _models.Columns.Add("状态", 140);
-            _models.Height = 230;
 
             _download.Click += async (s, e) => await DownloadModelsAsync(_models.SelectedItems.Cast<ListViewItem>().Select(i => (ModelInfo)i.Tag).ToList());
             _delete.Click += (s, e) => DeleteSelectedModels();
@@ -192,6 +191,7 @@ namespace ScreenTranslator.UI
             buttons.Controls.Add(_cancelDownload);
 
             var layout = new TableLayoutPanel { AutoSize = true, ColumnCount = 1, Dock = DockStyle.Top };
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
             layout.Controls.Add(sourceRow);
             layout.Controls.Add(_models);
             layout.Controls.Add(buttons);
@@ -387,6 +387,10 @@ namespace ScreenTranslator.UI
             if (WindowsOcr.IsInstalled(source))
             {
                 _status.Controls.Add(StatusLine(true, $"已安装「{source.DisplayName}」文字识别"));
+            }
+            else if (!WindowsOcr.IsSupported)
+            {
+                _status.Controls.Add(StatusLine(false, "当前系统不支持 Windows 内置文字识别（需要 Windows 10 1903+ 或 Windows 11）"));
             }
             else
             {

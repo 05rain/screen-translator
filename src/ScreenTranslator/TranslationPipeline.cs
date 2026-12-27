@@ -7,7 +7,6 @@ using ScreenTranslator.Core;
 using ScreenTranslator.Core.Text;
 using ScreenTranslator.Core.Translation;
 using ScreenTranslator.Ocr;
-using Windows.Media.Ocr;
 
 namespace ScreenTranslator
 {
@@ -38,12 +37,16 @@ namespace ScreenTranslator
     {
         private readonly OpenAiTranslator _llm = new OpenAiTranslator();
         private readonly TranslationService _service;
-        private OcrEngine _ocr;
-        private string _ocrLanguage;
 
         public TranslationPipeline(AppSettings settings)
         {
             Offline = new OfflineTranslator(AppSettings.ModelsDirectory);
+            // Hand the freed model pages back to Windows so the idle tray app shows its real footprint.
+            Offline.ModelsUnloaded += (s, e) =>
+            {
+                using (var process = System.Diagnostics.Process.GetCurrentProcess())
+                    Interop.NativeMethods.SetProcessWorkingSetSize(process.Handle, (IntPtr)(-1), (IntPtr)(-1));
+            };
             _service = new TranslationService(Offline);
             Apply(settings);
         }
@@ -61,11 +64,6 @@ namespace ScreenTranslator
             _llm.Model = settings.LlmModel;
             _llm.ApiKey = settings.LlmApiKey;
             _service.Engine = settings.UseLlm ? (ITranslator)_llm : Offline;
-            if (_ocrLanguage != settings.SourceLanguage)
-            {
-                _ocr = null;
-                _ocrLanguage = null;
-            }
         }
 
         public ReadinessIssue CheckReady()
@@ -93,12 +91,7 @@ namespace ScreenTranslator
 
         public async Task<List<TextBlock>> RecognizeAsync(Bitmap bitmap)
         {
-            if (_ocr == null || _ocrLanguage != Source.Code)
-            {
-                _ocr = WindowsOcr.CreateEngine(Source) ?? throw new InvalidOperationException(WindowsOcr.MissingMessage(Source));
-                _ocrLanguage = Source.Code;
-            }
-            var lines = await WindowsOcr.RecognizeAsync(_ocr, bitmap);
+            var lines = await WindowsOcr.RecognizeAsync(Source, bitmap);
             return TextLayout.BuildBlocks(lines, Source.WrittenWithoutSpaces);
         }
 

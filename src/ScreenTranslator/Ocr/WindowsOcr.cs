@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.WindowsRuntime;
 using System.Threading.Tasks;
@@ -18,19 +19,49 @@ namespace ScreenTranslator.Ocr
     /// Text recognition with the OCR engine built into Windows 10/11 (Windows.Media.Ocr): no extra download,
     /// fast, and light on memory. Each language needs its Windows OCR component installed.
     /// </summary>
+    /// <remarks>
+    /// WinRT types only appear inside methods that run after <see cref="IsSupported"/> succeeded and never in
+    /// field types, so on systems without Windows.Media.Ocr the rest of the app still starts and explains why.
+    /// </remarks>
     internal static class WindowsOcr
     {
-        public static IReadOnlyList<string> InstalledLanguageTags()
+        private static readonly Lazy<bool> Supported = new Lazy<bool>(Probe);
+        private static object _engine;
+        private static string _engineTag;
+
+        public static bool IsSupported => Supported.Value;
+
+        private static bool Probe()
         {
             try
             {
-                return OcrEngine.AvailableRecognizerLanguages.Select(l => l.LanguageTag).ToList();
+                return ProbeCore() > 0;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static uint ProbeCore() => OcrEngine.MaxImageDimension;
+
+        public static IReadOnlyList<string> InstalledLanguageTags()
+        {
+            if (!IsSupported) return new string[0];
+            try
+            {
+                return QueryLanguageTags();
             }
             catch (Exception)
             {
                 return new string[0];
             }
         }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static List<string> QueryLanguageTags() =>
+            OcrEngine.AvailableRecognizerLanguages.Select(l => l.LanguageTag).ToList();
 
         public static bool IsInstalled(CoreLanguage language) => FindTag(language) != null;
 
@@ -58,18 +89,30 @@ namespace ScreenTranslator.Ocr
             $"Add-WindowsCapability -Online -Name \"{CapabilityName(language)}\"";
 
         public static string MissingMessage(CoreLanguage language) =>
-            $"Windows 未安装「{language.DisplayName}」文字识别组件。请在 设置 → 时间和语言 → 语言和区域 中添加{language.DisplayName}，" +
-            $"或以管理员身份在 PowerShell 中运行：{InstallCommand(language)}";
-
-        public static OcrEngine CreateEngine(CoreLanguage language)
-        {
-            var tag = FindTag(language);
-            return tag == null ? null : OcrEngine.TryCreateFromLanguage(new Windows.Globalization.Language(tag));
-        }
+            !IsSupported
+                ? "当前系统不支持 Windows 内置文字识别（需要 Windows 10 1903 或更高版本，或 Windows 11）。"
+                : $"Windows 未安装「{language.DisplayName}」文字识别组件。请在 设置 → 时间和语言 → 语言和区域 中添加{language.DisplayName}，" +
+                  $"或以管理员身份在 PowerShell 中运行：{InstallCommand(language)}";
 
         /// <summary>Recognizes text in the bitmap and returns lines with word boxes in bitmap pixel coordinates.</summary>
-        public static async Task<List<OcrLineBox>> RecognizeAsync(OcrEngine engine, Bitmap source)
+        public static Task<List<OcrLineBox>> RecognizeAsync(CoreLanguage language, Bitmap source)
         {
+            var tag = IsSupported ? FindTag(language) : null;
+            if (tag == null) throw new InvalidOperationException(MissingMessage(language));
+            return RecognizeCoreAsync(tag, source);
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static async Task<List<OcrLineBox>> RecognizeCoreAsync(string tag, Bitmap source)
+        {
+            if (!(_engine is OcrEngine engine) || _engineTag != tag)
+            {
+                engine = OcrEngine.TryCreateFromLanguage(new Windows.Globalization.Language(tag))
+                         ?? throw new InvalidOperationException("无法创建 Windows 文字识别引擎。");
+                _engine = engine;
+                _engineTag = tag;
+            }
+
             var scale = ChooseScale(source.Width, source.Height);
             using (var prepared = scale == 1.0 ? null : Resize(source, scale))
             {
