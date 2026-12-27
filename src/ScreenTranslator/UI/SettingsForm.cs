@@ -129,7 +129,7 @@ namespace ScreenTranslator.UI
         {
             var page = new TabPage(title) { Padding = new Padding(10), AutoScroll = true, UseVisualStyleBackColor = true };
             // Dock=Top stacks in reverse insertion order.
-            foreach (var g in groupsTopToBottom.Reverse()) page.Controls.Add(g);
+            for (int i = groupsTopToBottom.Length - 1; i >= 0; i--) page.Controls.Add(groupsTopToBottom[i]);
             return page;
         }
 
