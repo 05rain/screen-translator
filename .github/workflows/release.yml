@@ -1,0 +1,43 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to release, e.g. v0.2.0"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Test
+        run: dotnet test tests/ScreenTranslator.Core.Tests -c Release
+
+      - name: Package
+        run: bash tools/package.sh
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/ScreenTranslator-win-x64.zip --clobber
+          else
+            gh release create "$TAG" dist/ScreenTranslator-win-x64.zip \
+              --title "屏幕翻译 $TAG" \
+              --notes "Windows 10/11 x64 绿色版：下载 ScreenTranslator-win-x64.zip，解压后运行 ScreenTranslator.exe。支持英语、日语 → 中文离线翻译，首次使用在设置里下载翻译模型。"
+          fi
