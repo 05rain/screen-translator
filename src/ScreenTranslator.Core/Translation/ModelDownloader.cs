@@ -101,7 +101,7 @@ namespace ScreenTranslator.Core.Translation
                 var (remote, local) = ModelCatalog.Files[i];
                 var path = Path.Combine(targetDir, local);
                 // The optimized decoder no longer matches the remote size, so trust the marker for it.
-                var alreadyOptimized = local == "decoder.onnx" && OnnxOptimizer.IsOptimized(targetDir);
+                var alreadyOptimized = local == "decoder.onnx" && OnnxOptimizer.WasPatched(targetDir);
                 if (File.Exists(path) && sizes[i] > 0 && (alreadyOptimized || new FileInfo(path).Length == sizes[i]))
                 {
                     done += sizes[i];

@@ -31,21 +31,22 @@
     <div class="logo">译</div>
     <div>
       <h1>屏幕翻译</h1>
-      <p>识别屏幕上的文字，直接把译文盖在原文位置上。离线免费，可选接入大模型。</p>
+      <p>识别屏幕上的英文、日文，直接把中文译文盖在原文位置上。离线免费，可选接入大模型。</p>
     </div>
   </header>
 
   <section class="card">
     <a class="download" href="ScreenTranslator-win-x64.zip" download>下载 Windows 版</a>
-    <div class="meta">版本 0.1.0 · 约 7.3MB · Windows 10 1903 及以上 / Windows 11（64 位）· 无需安装</div>
+    <div class="meta">版本 0.2.0 · 约 7.3MB · Windows 10 1903 及以上 / Windows 11（64 位）· 无需安装</div>
   </section>
 
   <section class="card">
     <h2>开始使用</h2>
     <ol>
       <li>解压后双击 <code>ScreenTranslator.exe</code>，程序会常驻在右下角托盘。</li>
-      <li>右键托盘图标 → 设置 → 「离线模型」，下载「英语 → 简体中文」（约 108MB，只需一次，国内会自动走镜像）。</li>
-      <li>按 <kbd>Alt</kbd>+<kbd>Q</kbd> 框选要翻译的区域，译文会直接覆盖在原文上。</li>
+      <li>首次运行会打开设置，翻译方向默认是「自动识别（英语 / 日语）→ 简体中文」。在「当前状态」里点「立即下载」下载离线模型（英语约 108MB，日语再加约 145MB，只需一次，国内会自动走镜像）。</li>
+      <li>要识别日语，Windows 需要装日语文字识别组件：设置页会提示，点「复制日语识别组件安装命令」，用管理员 PowerShell 运行即可。</li>
+      <li>按 <kbd>Alt</kbd>+<kbd>Q</kbd> 框选要翻译的区域，译文会直接覆盖在原文上；英语还是日语会自动判断。</li>
     </ol>
   </section>
 

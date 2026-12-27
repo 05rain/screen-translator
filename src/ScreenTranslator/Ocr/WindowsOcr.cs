@@ -26,8 +26,7 @@ namespace ScreenTranslator.Ocr
     internal static class WindowsOcr
     {
         private static readonly Lazy<bool> Supported = new Lazy<bool>(Probe);
-        private static object _engine;
-        private static string _engineTag;
+        private static readonly Dictionary<string, object> Engines = new Dictionary<string, object>();
 
         public static bool IsSupported => Supported.Value;
 
@@ -105,12 +104,16 @@ namespace ScreenTranslator.Ocr
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static async Task<List<OcrLineBox>> RecognizeCoreAsync(string tag, Bitmap source)
         {
-            if (!(_engine is OcrEngine engine) || _engineTag != tag)
+            OcrEngine engine;
+            lock (Engines)
             {
-                engine = OcrEngine.TryCreateFromLanguage(new Windows.Globalization.Language(tag))
-                         ?? throw new InvalidOperationException("无法创建 Windows 文字识别引擎。");
-                _engine = engine;
-                _engineTag = tag;
+                if (!Engines.TryGetValue(tag, out var cached) || !(cached is OcrEngine existing))
+                {
+                    existing = OcrEngine.TryCreateFromLanguage(new Windows.Globalization.Language(tag))
+                               ?? throw new InvalidOperationException("无法创建 Windows 文字识别引擎。");
+                    Engines[tag] = existing;
+                }
+                engine = existing;
             }
 
             var scale = ChooseScale(source.Width, source.Height);

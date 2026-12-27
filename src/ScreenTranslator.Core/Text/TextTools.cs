@@ -19,6 +19,32 @@ namespace ScreenTranslator.Core.Text
 
         public static bool IsHangul(char c) => (c >= 0xAC00 && c <= 0xD7AF) || (c >= 0x1100 && c <= 0x11FF) || (c >= 0x3130 && c <= 0x318F);
 
+        public static bool IsKana(char c) => (c >= 0x3040 && c <= 0x30FF) || (c >= 0xFF66 && c <= 0xFF9F);
+
+        /// <summary>
+        /// Guesses the language of recognized screen text from its script: any kana means Japanese (Japanese UI
+        /// mixes kana into almost every screen), otherwise ideographs mean Chinese, Hangul Korean, Latin English.
+        /// Returns null when there is nothing to judge.
+        /// </summary>
+        public static string DetectLanguage(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return null;
+            int kana = 0, ideographs = 0, hangul = 0, latin = 0;
+            foreach (var c in text)
+            {
+                if (IsKana(c)) kana++;
+                else if (IsCjk(c)) ideographs++;
+                else if (IsHangul(c)) hangul++;
+                else if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) latin++;
+            }
+            if (kana >= 2 || (kana >= 1 && kana + ideographs >= latin)) return "ja";
+            // A CJK character carries about as much as a short Latin word; ties go to the language worth translating.
+            var words = latin / 3;
+            if (Math.Max(ideographs, Math.Max(hangul, words)) == 0) return null;
+            if (words >= ideographs && words >= hangul) return "en";
+            return hangul > ideographs ? "ko" : "zh";
+        }
+
         /// <summary>Windows OCR puts a space between every CJK character; remove those.</summary>
         public static string CleanOcrText(string text)
         {

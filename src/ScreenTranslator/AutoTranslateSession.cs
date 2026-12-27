@@ -77,13 +77,14 @@ namespace ScreenTranslator
                     _lastFingerprint = fingerprint;
 
                     var pixels = new PixelBuffer(frame);
-                    var blocks = await _pipeline.RecognizeAsync(frame);
+                    var recognition = await _pipeline.RecognizeAsync(frame);
+                    var blocks = recognition.Blocks;
                     if (_cts.IsCancellationRequested) return;
-                    var signature = string.Join("\n", blocks.Select(b => $"{b.Text}@{(int)b.Bounds.X / 4},{(int)b.Bounds.Y / 4}"));
+                    var signature = recognition.Language.Code + "\n" + string.Join("\n", blocks.Select(b => $"{b.Text}@{(int)b.Bounds.X / 4},{(int)b.Bounds.Y / 4}"));
                     if (signature == _lastSignature) return;
                     _lastSignature = signature;
 
-                    await _pipeline.TranslateAsync(blocks, _cts.Token);
+                    await _pipeline.TranslateAsync(recognition, _cts.Token);
                     if (_cts.IsCancellationRequested) return;
 
                     _overlay.SetContent(new OverlayContent

@@ -18,7 +18,7 @@
     
     <Product>屏幕翻译</Product>
     <AssemblyTitle>屏幕翻译 Screen Translator</AssemblyTitle>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <DebugType>none</DebugType>
     <SatelliteResourceLanguages>zh-Hans</SatelliteResourceLanguages>

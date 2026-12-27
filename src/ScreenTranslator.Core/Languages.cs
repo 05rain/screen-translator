@@ -22,12 +22,24 @@ namespace ScreenTranslator.Core
         /// <summary>BCP-47 prefix matched against the Windows OCR recognizer languages.</summary>
         public string OcrTag { get; }
         public bool WrittenWithoutSpaces { get; }
+        public bool IsAuto => Code == Languages.AutoCode;
 
         public override string ToString() => DisplayName;
     }
 
     public static class Languages
     {
+        public const string AutoCode = "auto";
+
+        /// <summary>Source option that recognizes Japanese or English per capture and translates whichever it finds.</summary>
+        public static readonly Language Auto = new Language(AutoCode, "自动识别（英语 / 日语）", "Auto (English / Japanese)", null, false);
+
+        /// <summary>Languages auto mode chooses between.</summary>
+        public static IReadOnlyList<Language> AutoCandidates => new[] { Get("en"), Get("ja") };
+
+        /// <summary>Choices for the source language: auto first, then every language.</summary>
+        public static IReadOnlyList<Language> Sources => new[] { Auto }.Concat(All).ToList();
+
         public static readonly IReadOnlyList<Language> All = new[]
         {
             new Language("en", "英语", "English", "en", false),
@@ -41,6 +53,8 @@ namespace ScreenTranslator.Core
         };
 
         public static Language Get(string code) =>
-            All.FirstOrDefault(l => string.Equals(l.Code, code, StringComparison.OrdinalIgnoreCase)) ?? All[0];
+            string.Equals(code, AutoCode, StringComparison.OrdinalIgnoreCase)
+                ? Auto
+                : All.FirstOrDefault(l => string.Equals(l.Code, code, StringComparison.OrdinalIgnoreCase)) ?? All[0];
     }
 }

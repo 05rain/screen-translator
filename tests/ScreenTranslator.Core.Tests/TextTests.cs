@@ -21,6 +21,36 @@ namespace ScreenTranslator.Core.Tests
             return new OcrLineBox(boxes);
         }
 
+        [Theory]
+        [InlineData("設定を保存しました。", "ja")]
+        [InlineData("HPが回復した", "ja")]
+        [InlineData("ゲームを始める Start Options Exit Settings", "ja")]
+        [InlineData("设置已保存", "zh")]
+        [InlineData("Save changes before closing?", "en")]
+        [InlineData("Level 12 HP 300 設定", "en")]
+        [InlineData("설정을 저장했습니다", "ko")]
+        [InlineData("12:30 OK", null)]
+        [InlineData("", null)]
+        public void DetectsLanguageFromScript(string text, string expected)
+        {
+            Assert.Equal(expected, TextTools.DetectLanguage(text));
+        }
+
+        [Fact]
+        public void AutoSourceIsNotATarget()
+        {
+            Assert.True(Languages.Get("auto").IsAuto);
+            Assert.Equal(Languages.Auto, Languages.Sources[0]);
+            Assert.DoesNotContain(Languages.All, l => l.IsAuto);
+        }
+
+        [Fact]
+        public void JapaneseToChineseGoesThroughEnglish()
+        {
+            var route = ModelCatalog.Route("ja", "zh");
+            Assert.Equal(new[] { "ja-en", "en-zh" }, route.Select(m => m.Id));
+        }
+
         [Fact]
         public void WrappedParagraphLinesAreMerged()
         {

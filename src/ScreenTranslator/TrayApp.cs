@@ -168,7 +168,8 @@ namespace ScreenTranslator
                 using (crop)
                 {
                     var pixels = new PixelBuffer(crop);
-                    var blocks = await _pipeline.RecognizeAsync(crop);
+                    var recognition = await _pipeline.RecognizeAsync(crop);
+                    var blocks = recognition.Blocks;
                     if (cts.IsCancellationRequested) return;
                     if (blocks.Count == 0)
                     {
@@ -179,14 +180,16 @@ namespace ScreenTranslator
                     }
 
                     overlay.SetStatus($"正在翻译 {blocks.Count} 段文字…", StatusKind.Busy);
-                    await _pipeline.TranslateAsync(blocks, cts.Token);
+                    await _pipeline.TranslateAsync(recognition, cts.Token);
                     if (cts.IsCancellationRequested || overlay.IsDisposed) return;
                     var nothingToTranslate = blocks.All(b => string.IsNullOrWhiteSpace(b.Translation));
                     overlay.SetContent(new OverlayContent
                     {
                         Blocks = blocks,
                         Source = pixels,
-                        Status = nothingToTranslate ? $"没有需要翻译的{_pipeline.Source.DisplayName}文字" : null,
+                        Status = nothingToTranslate
+                            ? (recognition.Language.Code == _pipeline.Target.Code ? $"这些文字已经是{_pipeline.Target.DisplayName}" : $"没有需要翻译的{recognition.Language.DisplayName}文字")
+                            : null,
                         StatusKind = nothingToTranslate ? StatusKind.Info : StatusKind.None,
                     });
                 }

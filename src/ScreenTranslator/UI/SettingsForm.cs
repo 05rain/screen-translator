@@ -135,14 +135,13 @@ namespace ScreenTranslator.UI
 
         private TabPage BuildGeneralTab()
         {
-            foreach (var l in Languages.All)
-            {
-                _source.Items.Add(l);
-                _target.Items.Add(l);
-            }
+            foreach (var l in Languages.Sources) _source.Items.Add(l);
+            foreach (var l in Languages.All) _target.Items.Add(l);
+            _source.Width = 190;
             var swap = new Button { Text = "⇄", Width = 36 };
             swap.Click += (s, e) =>
             {
+                if (((Language)_source.SelectedItem).IsAuto) return;
                 var a = _source.SelectedItem;
                 _source.SelectedItem = _target.SelectedItem;
                 _target.SelectedItem = a;
@@ -160,7 +159,7 @@ namespace ScreenTranslator.UI
             var engine = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false };
             engine.Controls.Add(_offline);
             engine.Controls.Add(_llm);
-            engine.Controls.Add(Note("离线模型首次使用需下载一次（每个方向约 100MB）；中日韩等语言之间会经英语中转。"));
+            engine.Controls.Add(Note("离线模型首次使用需下载一次（每个约 100–145MB）；日语、韩语等译成中文时会经英语中转，需要两个模型。"));
             _offline.CheckedChanged += (s, e) => RefreshStatus();
 
             var other = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true };
@@ -288,6 +287,10 @@ namespace ScreenTranslator.UI
                     "   适合游戏对话、视频字幕、聊天窗口等。译文层不挡鼠标，再按一次 Alt+E 关闭。",
                     "   在框选界面按 Enter 可直接选择整个屏幕。",
                     "",
+                    "■ 自动识别英语 / 日语（默认）",
+                    "   每次翻译时自动判断屏幕上是英语还是日语，不用手动切换。",
+                    "   需要 Windows 装有对应语言的文字识别组件；已经是中文的内容不会再翻译。",
+                    "",
                     "■ 文字识别",
                     "   使用 Windows 自带的识别引擎。如果提示未安装某种语言，",
                     "   在 设置 → 时间和语言 → 语言和区域 中添加该语言即可。",
@@ -384,64 +387,77 @@ namespace ScreenTranslator.UI
             _status.SuspendLayout();
             _status.Controls.Clear();
 
-            if (WindowsOcr.IsInstalled(source))
-            {
-                _status.Controls.Add(StatusLine(true, $"已安装「{source.DisplayName}」文字识别"));
-            }
-            else if (!WindowsOcr.IsSupported)
+            var ocrLanguages = source.IsAuto ? Languages.AutoCandidates : new[] { source };
+            if (!WindowsOcr.IsSupported)
             {
                 _status.Controls.Add(StatusLine(false, "当前系统不支持 Windows 内置文字识别（需要 Windows 10 1903+ 或 Windows 11）"));
             }
             else
             {
-                _status.Controls.Add(StatusLine(false, $"Windows 未安装「{source.DisplayName}」文字识别组件"));
-                var row = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
-                var open = new Button { Text = "打开语言设置", AutoSize = true };
-                open.Click += (s, e) => OpenUri("ms-settings:regionlanguage");
-                var copy = new Button { Text = "复制 PowerShell 安装命令", AutoSize = true };
-                copy.Click += (s, e) =>
+                foreach (var language in ocrLanguages)
                 {
-                    Clipboard.SetText(WindowsOcr.InstallCommand(source));
-                    MessageBox.Show(this, "已复制。请以管理员身份打开 PowerShell，粘贴并运行，完成后重新打开本设置。", Text);
-                };
-                row.Controls.Add(open);
-                row.Controls.Add(copy);
-                _status.Controls.Add(row);
+                    if (WindowsOcr.IsInstalled(language))
+                    {
+                        _status.Controls.Add(StatusLine(true, $"已安装「{language.DisplayName}」文字识别"));
+                        continue;
+                    }
+                    var hint = source.IsAuto ? $"（装好后才能自动识别{language.DisplayName}）" : "";
+                    _status.Controls.Add(StatusLine(false, $"Windows 未安装「{language.DisplayName}」文字识别组件{hint}"));
+                    _status.Controls.Add(OcrInstallButtons(language));
+                }
             }
 
             if (_llm.Checked)
             {
                 _status.Controls.Add(StatusLine(!string.IsNullOrWhiteSpace(_apiKey.Text) || _baseUrl.Text.Contains("localhost"), "使用大模型 API 翻译（在「大模型 API」页配置）"));
             }
+            else if (source.Code == target.Code)
+            {
+                _status.Controls.Add(StatusLine(false, "源语言和目标语言相同"));
+            }
             else
             {
-                var route = ModelCatalog.Route(source.Code, target.Code);
-                if (source.Code == target.Code)
+                // In auto mode only languages that can actually be recognized need models; before any is installed,
+                // offer the models for all of them.
+                var recognizable = ocrLanguages.Where(WindowsOcr.IsInstalled).ToList();
+                var sources = (recognizable.Count > 0 ? recognizable : ocrLanguages.ToList()).Where(l => l.Code != target.Code).ToList();
+                var routes = sources.Select(l => (language: l, route: ModelCatalog.Route(l.Code, target.Code))).ToList();
+                foreach (var unsupported in routes.Where(r => r.route == null))
+                    _status.Controls.Add(StatusLine(false, $"离线引擎不支持 {unsupported.language.DisplayName} → {target.DisplayName}，可改用大模型 API"));
+
+                var needed = routes.Where(r => r.route != null).SelectMany(r => r.route).Distinct().ToList();
+                var missing = needed.Where(m => !_pipeline.Offline.IsInstalled(m)).ToList();
+                if (needed.Count > 0 && missing.Count == 0)
                 {
-                    _status.Controls.Add(StatusLine(false, "源语言和目标语言相同"));
+                    var ready = routes.Where(r => r.route != null).Select(r => $"{r.language.DisplayName} → {target.DisplayName}");
+                    _status.Controls.Add(StatusLine(true, "离线模型已就绪：" + string.Join("，", ready)));
                 }
-                else if (route == null)
+                else if (missing.Count > 0)
                 {
-                    _status.Controls.Add(StatusLine(false, $"离线引擎不支持 {source.DisplayName} → {target.DisplayName}，可改用大模型 API"));
-                }
-                else
-                {
-                    var missing = route.Where(m => !_pipeline.Offline.IsInstalled(m)).ToList();
-                    if (missing.Count == 0)
-                    {
-                        _status.Controls.Add(StatusLine(true, "离线模型已就绪：" + string.Join(" + ", route)));
-                    }
-                    else
-                    {
-                        var size = missing.Sum(m => m.SizeMb);
-                        _status.Controls.Add(StatusLine(false, $"需要下载离线模型：{string.Join("、", missing)}（约 {size}MB）"));
-                        var download = new Button { Text = "立即下载", AutoSize = true, Enabled = !_downloads.IsBusy };
-                        download.Click += async (s, e) => await DownloadModelsAsync(missing);
-                        _status.Controls.Add(download);
-                    }
+                    var size = missing.Sum(m => m.SizeMb);
+                    _status.Controls.Add(StatusLine(false, $"需要下载离线模型：{string.Join("、", missing)}（共约 {size}MB）"));
+                    var download = new Button { Text = "立即下载", AutoSize = true, Enabled = !_downloads.IsBusy };
+                    download.Click += async (s, e) => await DownloadModelsAsync(missing);
+                    _status.Controls.Add(download);
                 }
             }
             _status.ResumeLayout();
+        }
+
+        private Control OcrInstallButtons(Language language)
+        {
+            var row = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
+            var open = new Button { Text = "打开语言设置", AutoSize = true };
+            open.Click += (s, e) => OpenUri("ms-settings:regionlanguage");
+            var copy = new Button { Text = $"复制{language.DisplayName}识别组件安装命令", AutoSize = true };
+            copy.Click += (s, e) =>
+            {
+                Clipboard.SetText(WindowsOcr.InstallCommand(language));
+                MessageBox.Show(this, "已复制。请以管理员身份打开 PowerShell，粘贴并运行，完成后重新打开本设置。", Text);
+            };
+            row.Controls.Add(open);
+            row.Controls.Add(copy);
+            return row;
         }
 
         private static Label StatusLine(bool ok, string text) => new Label

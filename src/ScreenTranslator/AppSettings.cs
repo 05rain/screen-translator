@@ -4,6 +4,7 @@ using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Win32;
+using ScreenTranslator.Core;
 using ScreenTranslator.Core.Json;
 using ScreenTranslator.Core.Translation;
 using ScreenTranslator.Interop;
@@ -20,7 +21,7 @@ namespace ScreenTranslator
         public static string ModelsDirectory { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ScreenTranslator", "models");
         private static string FilePath => Path.Combine(DataDirectory, "settings.json");
 
-        public string SourceLanguage { get; set; } = "en";
+        public string SourceLanguage { get; set; } = Languages.AutoCode;
         public string TargetLanguage { get; set; } = "zh";
         /// <summary>"offline" or "llm".</summary>
         public string Engine { get; set; } = "offline";

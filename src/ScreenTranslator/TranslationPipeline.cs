@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using ScreenTranslator.Core;
@@ -30,6 +31,19 @@ namespace ScreenTranslator
         public IssueKind Kind { get; }
         public string Message { get; }
         public IReadOnlyList<ModelInfo> Models { get; }
+    }
+
+    internal sealed class Recognition
+    {
+        public Recognition(List<TextBlock> blocks, Language language)
+        {
+            Blocks = blocks;
+            Language = language;
+        }
+
+        public List<TextBlock> Blocks { get; }
+        /// <summary>Language the text was recognized as; differs from the setting in auto mode.</summary>
+        public Language Language { get; }
     }
 
     /// <summary>Screen pixels → OCR lines → paragraphs → translations, with the engine chosen in settings.</summary>
@@ -66,10 +80,35 @@ namespace ScreenTranslator
             _service.Engine = settings.UseLlm ? (ITranslator)_llm : Offline;
         }
 
+        /// <summary>
+        /// Languages that captures can be recognized in: the chosen source, or in auto mode every candidate whose
+        /// Windows OCR component is installed.
+        /// </summary>
+        public IReadOnlyList<Language> ActiveSources() =>
+            Source.IsAuto ? Languages.AutoCandidates.Where(WindowsOcr.IsInstalled).ToList() : (IReadOnlyList<Language>)new[] { Source };
+
+        /// <summary>Offline models the active sources need, or null when the chosen source cannot be translated offline.</summary>
+        public List<ModelInfo> MissingModels()
+        {
+            var missing = new List<ModelInfo>();
+            foreach (var source in ActiveSources().Where(s => s.Code != Target.Code))
+            {
+                var models = Offline.MissingModels(source.Code, Target.Code);
+                if (models == null)
+                {
+                    if (Source.IsAuto) continue;
+                    return null;
+                }
+                missing.AddRange(models.Where(m => !missing.Contains(m)));
+            }
+            return missing;
+        }
+
         public ReadinessIssue CheckReady()
         {
-            if (!WindowsOcr.IsInstalled(Source))
-                return new ReadinessIssue(IssueKind.OcrMissing, WindowsOcr.MissingMessage(Source));
+            var sources = ActiveSources();
+            if (sources.Count == 0 || !WindowsOcr.IsInstalled(sources[0]))
+                return new ReadinessIssue(IssueKind.OcrMissing, WindowsOcr.MissingMessage(Source.IsAuto ? Languages.Get("en") : Source));
 
             if (Settings.UseLlm)
             {
@@ -81,7 +120,7 @@ namespace ScreenTranslator
                 return null;
             }
 
-            var missing = Offline.MissingModels(Source.Code, Target.Code);
+            var missing = MissingModels();
             if (missing == null)
                 return new ReadinessIssue(IssueKind.UnsupportedOffline, $"离线引擎暂不支持 {Source.DisplayName} → {Target.DisplayName}。请在设置中改用大模型 API，或调整翻译方向。");
             if (missing.Count > 0)
@@ -89,14 +128,36 @@ namespace ScreenTranslator
             return null;
         }
 
-        public async Task<List<TextBlock>> RecognizeAsync(Bitmap bitmap)
+        public async Task<Recognition> RecognizeAsync(Bitmap bitmap)
         {
-            var lines = await WindowsOcr.RecognizeAsync(Source, bitmap);
-            return TextLayout.BuildBlocks(lines, Source.WrittenWithoutSpaces);
+            var source = Source;
+            if (source.IsAuto)
+            {
+                var japanese = Languages.Get("ja");
+                var english = Languages.Get("en");
+                var englishInstalled = WindowsOcr.IsInstalled(english);
+                if (WindowsOcr.IsInstalled(japanese))
+                {
+                    // The Japanese recognizer also reads Latin text, so one pass tells which language the capture is in;
+                    // English captures are read again with the English recognizer, which is more accurate for them.
+                    var lines = await WindowsOcr.RecognizeAsync(japanese, bitmap);
+                    var detected = TextTools.DetectLanguage(string.Concat(lines.SelectMany(l => l.Words).Select(w => w.Text)));
+                    if (detected == "ja" || detected == "zh")
+                        return new Recognition(TextLayout.BuildBlocks(lines, true), Languages.Get(detected));
+                    if (!englishInstalled)
+                        return new Recognition(TextLayout.BuildBlocks(lines, false), english);
+                }
+                source = english;
+            }
+
+            var result = await WindowsOcr.RecognizeAsync(source, bitmap);
+            return new Recognition(TextLayout.BuildBlocks(result, source.WrittenWithoutSpaces), source);
         }
 
-        public Task TranslateAsync(IReadOnlyList<TextBlock> blocks, CancellationToken cancellationToken) =>
-            _service.TranslateBlocksAsync(blocks, Source.Code, Target.Code, cancellationToken);
+        public Task TranslateAsync(Recognition recognition, CancellationToken cancellationToken) =>
+            recognition.Language.Code == Target.Code
+                ? Task.CompletedTask
+                : _service.TranslateBlocksAsync(recognition.Blocks, recognition.Language.Code, Target.Code, cancellationToken);
 
         public void Dispose()
         {

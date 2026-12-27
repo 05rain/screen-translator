@@ -44,7 +44,8 @@ namespace ScreenTranslator.Core.Translation
         {
             new ModelInfo("en", "zh", "Xenova/opus-mt-en-zh", ">>cmn_Hans<<", 108),
             new ModelInfo("zh", "en", "Xenova/opus-mt-zh-en", null, 108),
-            new ModelInfo("ja", "en", "Xenova/opus-mt-ja-en", null, 104),
+            // FuguMT (Marian, CC BY-SA 4.0): clearly better than OPUS-MT ja-en on Japanese UI and game text.
+            new ModelInfo("ja", "en", "Kadonox/fugumt-ja-en-onnx", null, 145),
             new ModelInfo("ko", "en", "Xenova/opus-mt-ko-en", null, 108),
             new ModelInfo("fr", "en", "Xenova/opus-mt-fr-en", null, 103),
             new ModelInfo("de", "en", "Xenova/opus-mt-de-en", null, 102),

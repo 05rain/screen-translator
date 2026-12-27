@@ -23,6 +23,8 @@ namespace ScreenTranslator.Core.Translation
         private readonly int _headDim;
         private readonly string[] _decoderOutputNames;
         private readonly object _gate = new object();
+        // Kept for the model's lifetime: an inline `new RunOptions()` can be finalized while a Run is still using it.
+        private readonly RunOptions _runOptions = new RunOptions();
 
         public MarianModel(string modelDir, string targetPrefix, int threads = 0)
         {
@@ -49,7 +51,9 @@ namespace ScreenTranslator.Core.Translation
                 ExecutionMode = ExecutionMode.ORT_SEQUENTIAL,
                 // The arena keeps peak allocations around forever; disabling it keeps idle memory low.
                 EnableCpuMemArena = false,
-                IntraOpNumThreads = threads > 0 ? threads : Math.Max(1, Math.Min(4, Environment.ProcessorCount / 2)),
+                // One thread by default: multi-threaded runs gave nondeterministic, sometimes garbled output under
+                // Wine, and a single thread keeps CPU free for the game or app being translated. Costs ~0.3 s per screen.
+                IntraOpNumThreads = threads > 0 ? threads : 1,
                 InterOpNumThreads = 1,
             };
             // Prepacking keeps a second, re-laid-out copy of every quantized weight: ~2x faster MatMuls for
@@ -103,7 +107,7 @@ namespace ScreenTranslator.Core.Translation
 
             using (var idsValue = OrtValue.CreateTensorValueFromMemory(ids, new long[] { batch, srcLen }))
             using (var maskValue = OrtValue.CreateTensorValueFromMemory(mask, new long[] { batch, srcLen }))
-            using (var encoderOut = _encoder.Run(new RunOptions(), new[] { "input_ids", "attention_mask" }, new[] { idsValue, maskValue }, new[] { "last_hidden_state" }))
+            using (var encoderOut = _encoder.Run(_runOptions, new[] { "input_ids", "attention_mask" }, new[] { idsValue, maskValue }, new[] { "last_hidden_state" }))
             {
                 var hidden = encoderOut[0];
                 var emptyPast = new List<OrtValue>();
@@ -145,7 +149,7 @@ namespace ScreenTranslator.Core.Translation
                             names.Add("use_cache_branch");
                             values.Add(useCache);
 
-                            var result = _decoder.Run(new RunOptions(), names, values, _decoderOutputNames);
+                            var result = _decoder.Run(_runOptions, names, values, _decoderOutputNames);
                             if (step == 0) firstStep = result;
                             else if (previous != firstStep) previous?.Dispose();
                             previous = result;
@@ -213,6 +217,7 @@ namespace ScreenTranslator.Core.Translation
         {
             _encoder.Dispose();
             _decoder.Dispose();
+            _runOptions.Dispose();
         }
     }
 }
